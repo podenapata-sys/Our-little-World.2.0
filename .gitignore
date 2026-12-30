@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-e2e/
+.env
+.env.*
+!.env.example
+*.log
+test-results/
+playwright-report/
+.firebase/
+# Never commit credentials or signing keys
+*serviceAccount*.json
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+functions/node_modules/
