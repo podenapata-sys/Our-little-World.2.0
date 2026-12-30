@@ -13,7 +13,7 @@ export class MemoryServer {
   offline = new Set<string>();
 
   constructor(uids: string[]) {
-    this.docs.set('privateConfig/couple', { uids });
+    this.docs.set('privateConfig/couple', { uids, names: { arvin: 'Arvin', saba: 'Saba' } });
   }
   tick() {
     this.clock = Math.max(this.clock + 1, Date.now());

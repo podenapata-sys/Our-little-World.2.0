@@ -27,6 +27,7 @@ export interface Snapshot {
   error?: string;
   uid: string;
   partnerUid: string;
+  names: Record<string, string>;
   deviceId: number;
   world: World;
   peers: Peer[];
@@ -100,7 +101,7 @@ export class Engine {
   ) {
     this.now = opts.now ?? Date.now;
     this.snap = {
-      status: 'starting', uid, partnerUid: '', deviceId: 0, world: emptyWorld(), peers: [], devices: [], sending: {}, uploads: [],
+      status: 'starting', uid, partnerUid: '', names: {}, deviceId: 0, world: emptyWorld(), peers: [], devices: [], sending: {}, uploads: [],
       partner: { online: false, typing: false, lastSeen: 0 }, partnerDelivered: 0, partnerRead: 0, myRead: 0, live: false,
     };
   }
@@ -134,7 +135,7 @@ export class Engine {
       });
       const uids = (couple?.uids ?? []) as string[];
       if (!uids.includes(this.uid)) return this.update({ status: 'denied' });
-      this.update({ partnerUid: uids.find((u) => u !== this.uid)! });
+      this.update({ partnerUid: uids.find((u) => u !== this.uid)!, names: (couple?.names ?? {}) as Record<string, string> });
 
       this.vault = await Vault.open(this.opts.vaultName ?? `olw-${this.uid}`, this.opts.nativeSecret);
       for (const [id, e] of await this.vault.entries<Ev>('ev:')) this.events.set(id, e);
@@ -683,6 +684,17 @@ export class Engine {
 
   // ---------- Backup ----------
   exportBackup = (code: string) => sealBackup([...this.events.values()], code);
+
+  private backupPath = () => `backups/${this.uid}/latest`;
+  async uploadBackup(code: string) {
+    await this.backend.upload(this.backupPath(), utf8(await this.exportBackup(code)));
+  }
+  restoreUploaded = async (code: string) => this.restoreBackup(fromUtf8(await this.backend.download(this.backupPath())), code);
+
+  async savePushToken(token: string | null) {
+    const path = `users/${this.uid}/pushTokens/${this.device.dev}`;
+    await (token ? this.backend.set(path, { token, platform: this.opts.platform ?? 'web' }) : this.backend.remove(path));
+  }
 
   async restoreBackup(file: string, code: string): Promise<number> {
     const events = await openBackup(file, code);

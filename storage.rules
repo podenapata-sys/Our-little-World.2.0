@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function member() {
+      return request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/privateConfig/couple).data.uids;
+    }
+    // Always ciphertext. 50 MB plus the encryption tag.
+    match /attachments/{uid}/{id} {
+      allow get: if member();
+      allow create: if member() && request.auth.uid == uid && resource == null
+        && request.resource.size <= 50 * 1024 * 1024 + 1024
+        && request.resource.contentType == 'application/octet-stream';
+      allow delete: if member() && request.auth.uid == uid;
+    }
+    match /backups/{uid}/latest {
+      allow get, delete: if member() && request.auth.uid == uid;
+      allow create, update: if member() && request.auth.uid == uid
+        && request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType == 'application/octet-stream';
+    }
+  }
+}

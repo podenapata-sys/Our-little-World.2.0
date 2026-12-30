@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --primary: #e75480;
+  /* The brand pink is too light for small text on white, so text and filled controls use this shade. */
+  --strong: #c4325d;
+  --on-strong: #ffffff;
+  --blush: #fde7ed;
+  --lilac: #dccbfa;
+  --lilac-soft: #f1eafd;
+  --bg: #fff8f5;
+  --surface: #ffffff;
+  --text: #352b32;
+  --muted: #776771;
+  --line: #f0e2e1;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --primary: #e75480;
+  --strong: #ff8bab;
+  --on-strong: #38101d;
+  --blush: #47242f;
+  --lilac: #6d5a92;
+  --lilac-soft: #362e45;
+  --bg: #1f181d;
+  --surface: #2a2127;
+  --text: #f8ecef;
+  --muted: #b9a7b0;
+  --line: #41333b;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-blush: var(--blush);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: 'Figtree Variable', 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-display: 'Petrona Variable', 'Noto Serif Bengali', Georgia, serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 560; letter-spacing: -0.01em; text-wrap: balance; }
+  button, select, summary, [type='checkbox'] { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(40 20 30 / 0.45); }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-strong px-5 font-semibold text-on-strong transition-opacity hover:opacity-90 disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 font-semibold transition-colors hover:bg-blush disabled:opacity-50; }
+  .icon-btn { @apply inline-grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-blush hover:text-strong disabled:opacity-40; }
+  .field { @apply min-h-12 w-full rounded-2xl border border-line bg-surface px-4 py-2.5 text-text placeholder:text-muted; }
+  .panel { @apply rounded-3xl border border-line bg-surface; }
+  .label { @apply mb-1.5 block text-sm font-semibold; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

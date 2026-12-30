@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function couple() { return get(/databases/$(db)/documents/privateConfig/couple).data.uids; }
+    function member() { return request.auth != null && request.auth.uid in couple(); }
+    function me(uid) { return member() && request.auth.uid == uid; }
+    function device(uid, dev) { return /databases/$(db)/documents/users/$(uid)/devices/$(dev); }
+    function activeDevice(dev) {
+      return exists(device(request.auth.uid, dev)) && get(device(request.auth.uid, dev)).data.revokedAt == null;
+    }
+    function validDeviceId(dev) { return dev.matches('^([1-9]|[1-9][0-9]|1[01][0-9]|12[0-7])$'); }
+    function signedKey(k) {
+      return k.keys().hasOnly(['id', 'pub', 'sig']) && k.id is int && k.pub is string && k.pub.size() < 3000 && k.sig is string && k.sig.size() < 200;
+    }
+
+    // Written only by scripts/provision.mjs, which uses admin access.
+    match /privateConfig/couple {
+      allow get: if member();
+      allow write: if false;
+    }
+
+    match /users/{uid}/devices/{dev} {
+      allow read: if member();
+      allow create: if me(uid) && validDeviceId(dev)
+        && request.resource.data.keys().hasOnly(['name', 'platform', 'createdAt', 'revokedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.platform in ['web', 'android']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.revokedAt == null;
+      // Revoking is permanent, and it is the only change allowed.
+      allow update: if me(uid) && resource.data.revokedAt == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revokedAt'])
+        && request.resource.data.revokedAt == request.time;
+    }
+
+    match /users/{uid}/publicKeyBundles/{dev} {
+      allow read: if member();
+      allow create, update: if me(uid) && validDeviceId(dev)
+        && request.resource.data.keys().hasOnly(['registrationId', 'identityKey', 'signedPreKey', 'kyberPreKey', 'updatedAt'])
+        && request.resource.data.registrationId is int
+        && request.resource.data.identityKey is string && request.resource.data.identityKey.size() < 100
+        && signedKey(request.resource.data.signedPreKey) && signedKey(request.resource.data.kyberPreKey)
+        && request.resource.data.updatedAt == request.time
+        && (resource == null || request.resource.data.identityKey == resource.data.identityKey);
+
+      match /preKeys/{id} {
+        allow read: if member();
+        allow create: if me(uid) && request.resource.data.keys().hasOnly(['pub'])
+          && request.resource.data.pub is string && request.resource.data.pub.size() < 100;
+        allow delete: if member(); // Taking a one-time key means deleting it.
+      }
+    }
+
+    match /users/{uid}/pushTokens/{dev} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid) && validDeviceId(dev)
+        && request.resource.data.keys().hasOnly(['token', 'platform'])
+        && request.resource.data.token is string && request.resource.data.token.size() < 4096
+        && request.resource.data.platform in ['web', 'android'];
+    }
+
+    match /conversations/main {
+      match /messages/{id} {
+        allow read: if member();
+        allow create: if member()
+          && id.size() <= 64
+          && request.resource.data.keys().hasOnly(['sender', 'device', 'createdAt', 'notify', 'env'])
+          && request.resource.data.sender == request.auth.uid
+          && request.resource.data.device is int
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.notify is bool
+          && request.resource.data.env is map && request.resource.data.env.size() > 0 && request.resource.data.env.size() <= 20
+          && activeDevice(string(request.resource.data.device));
+        allow delete: if member() && resource.data.sender == request.auth.uid;
+        // No updates. Edits are new encrypted events.
+      }
+      match /receipts/{uid} {
+        allow read: if member();
+        allow create, update: if me(uid)
+          && request.resource.data.keys().hasOnly(['delivered', 'read'])
+          && request.resource.data.get('delivered', 0) is number && request.resource.data.get('read', 0) is number;
+      }
+      match /presence/{uid} {
+        allow read: if member();
+        allow create, update: if me(uid)
+          && request.resource.data.keys().hasOnly(['online', 'typing', 'lastSeen'])
+          && request.resource.data.online is bool && request.resource.data.typing is bool
+          && request.resource.data.lastSeen == request.time;
+        allow delete: if me(uid);
+      }
+    }
+    // Everything else is denied.
+  }
+}

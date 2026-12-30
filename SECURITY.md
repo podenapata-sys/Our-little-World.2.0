@@ -33,7 +33,7 @@ The library does not persist which identity keys it has trusted. Used as documen
 
 - Private keys are created on the device and never uploaded, including in backups.
 - Local data is encrypted with a non-extractable AES-256-GCM key held by the browser. This protects stored data from casual inspection. It does not protect against malware or someone using your unlocked device.
-- On Android, an additional secret is wrapped by Android Keystore.
+- In the Android app, that storage key is instead created natively and wrapped by a key held in Android Keystore. This part has not been tested on a phone yet.
 
 ## What Firebase can see
 
