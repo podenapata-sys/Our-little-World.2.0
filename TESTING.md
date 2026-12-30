@@ -16,6 +16,7 @@ What has actually been checked, as of 31 December 2026. Nothing below is marked 
 | Chat, reply, react, edit, delete, search, photos, voice, typing, receipts | two real Chrome windows, `tests/e2e` |
 | Memories, notes, scheduled and open-when notes, moods, dates, backup and restore | `tests/e2e` |
 | No sideways scrolling at 340 px wide; second tab blocked | `tests/e2e` |
+| Files split across Firestore documents, cancelled and failed uploads cleaned up | `tests/unit/chunks.test.ts`, `tests/e2e` |
 | Production build caches itself and opens offline | `tests/e2e` |
 
 These use a small stand-in server, not Firebase.
@@ -24,9 +25,9 @@ These use a small stand-in server, not Firebase.
 
 | Area | Why | What to do |
 |---|---|---|
-| Firebase login, password reset, Firestore, Storage | No Firebase project yet | DEPLOYMENT.md, step 5 |
+| Firebase login, password reset, Firestore | No Firebase project yet | DEPLOYMENT.md, step 5 |
 | Security rules | Emulator could not be downloaded where this was built | See the **Security rules** job in GitHub Actions |
-| Cloud Functions and push notifications | Need a live project | DEPLOYMENT.md, step 5 |
+| Cloud Functions, push notifications, Firebase Storage | Optional, need the Blaze plan | DEPLOYMENT.md, last section |
 | Android build, Keystore, camera, microphone, back button | No Android SDK where this was built | ANDROID_BUILD.md |
 | Scanning a QR code with a real camera | Needs two phones | Compare numbers meanwhile |
 | Safari, Firefox and iPhone | Only Chrome was tested | Try them |
@@ -38,6 +39,7 @@ The app does not call itself end-to-end encrypted on screen. That should wait un
 ## Known gaps
 
 - File uploads resume only while the app is open. Text waits safely in the offline queue.
+- On the free plan there are no notifications when the app is closed.
 - Special date reminders appear on Home. They are not push notifications, because the server cannot read the dates.
 - Write frequency is not limited by the rules.
 - A person's own devices do not share history automatically. Use a backup.

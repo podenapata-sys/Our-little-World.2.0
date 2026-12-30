@@ -1,1 +1,1 @@
-{ "indexes": [], "fieldOverrides": [ { "collectionGroup": "messages", "fieldPath": "env", "indexes": [] } ] }
+{ "indexes": [], "fieldOverrides": [ { "collectionGroup": "messages", "fieldPath": "env", "indexes": [] }, { "collectionGroup": "parts", "fieldPath": "data", "indexes": [] } ] }

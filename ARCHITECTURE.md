@@ -7,8 +7,8 @@ Our Little World is a private app for exactly two people. The server stores and 
 ┌────────────────────┐      ┌──────────────────────────┐      ┌────────────────────┐
 │ React UI           │      │ Auth (email + password)  │      │ React UI           │
 │   ▲                │      │ Firestore (ciphertext)   │      │   ▲                │
-│ State (reducer)    │      │ Storage (ciphertext)     │      │ State (reducer)    │
-│   ▲                │      │ Functions (generic push) │      │   ▲                │
+│ State (reducer)    │      │ Files: split in Firestore│      │ State (reducer)    │
+│   ▲                │      │ Functions: optional      │      │   ▲                │
 │ Engine ─ libsignal │◄────►│ Rules: two UIDs only     │◄────►│ Engine ─ libsignal │
 │   ▲                │      └──────────────────────────┘      │   ▲                │
 │ Vault (encrypted)  │                                        │ Vault (encrypted)  │
@@ -44,11 +44,11 @@ All "days together" and countdown maths uses calendar dates in `Asia/Dhaka` (`sr
 ## Hosting
 
 - Web app: GitHub Pages, built by GitHub Actions. Hash-based routes, because Pages has no rewrite rules.
-- Rules, Storage and Functions: Firebase.
+- Login and data: Firebase, on the free Spark plan. `VITE_FILE_STORE=storage` and `functions/` are optional extras that need the paid Blaze plan.
 - Android: Capacitor project in `android/`, built by GitHub Actions or Android Studio.
 
 ## Known limits
 
 - Local history is loaded into memory at start. This is comfortable for tens of thousands of messages, not millions.
 - One browser tab runs the engine at a time. Two tabs advancing the same encryption session would corrupt it, so a second tab asks you to switch.
-- Files are encrypted in memory, with a 50 MB limit.
+- On the free plan, files are limited to 5 MB and share 1 GiB of database space. Photos are shrunk to 1600 px first.

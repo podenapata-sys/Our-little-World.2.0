@@ -89,6 +89,24 @@ service cloud.firestore {
         allow delete: if me(uid);
       }
     }
+    // Encrypted files, split into parts (free plan). Backups are readable by their owner only.
+    match /files/{uid}/items/{id} {
+      allow get: if member() && (id != 'backup' || request.auth.uid == uid);
+      allow create, update: if me(uid) && id.size() <= 64
+        && (resource == null || id == 'backup')
+        && request.resource.data.keys().hasOnly(['gen', 'parts', 'size'])
+        && request.resource.data.gen is string && request.resource.data.gen.size() <= 64
+        && request.resource.data.parts is int && request.resource.data.parts > 0 && request.resource.data.parts <= 60
+        && request.resource.data.size is int;
+      allow delete: if me(uid);
+      match /parts/{part} {
+        allow get: if member() && (id != 'backup' || request.auth.uid == uid);
+        allow create: if me(uid) && part.size() <= 64
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 800 * 1024;
+        allow delete: if me(uid);
+      }
+    }
     // Everything else is denied.
   }
 }

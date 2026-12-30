@@ -189,7 +189,7 @@ export function VoiceRecorder({ onDone, onError }: { onDone: (data: Bytes, mime:
       return onError('Allow microphone access to record a voice message.');
     }
     const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm';
-    const r = new MediaRecorder(stream, { mimeType: mime });
+    const r = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32_000 });
     const parts: Blob[] = [];
     const began = Date.now();
     r.ondataavailable = (e) => parts.push(e.data);

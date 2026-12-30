@@ -7,7 +7,7 @@ import { newRecoveryCode } from '@/crypto/backup';
 import { utf8 } from '@/utils/bytes';
 import { backend } from '@/firebase/instance';
 import { squareImage } from '@/media/files';
-import { enablePush } from '@/notifications/push';
+import { enableLocalAlerts, enablePush, hasLocalAlerts, hasPush } from '@/notifications/push';
 import { getTheme, setTheme, type Theme } from '@/utils/theme';
 
 const row = 'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left font-medium transition-colors hover:bg-blush';
@@ -50,7 +50,12 @@ export function Profile() {
         <Link to="/profile/devices" className={row}><ShieldCheck size={20} aria-hidden className="text-strong" /><span className="flex-1">Devices and verification</span><ChevronRight size={18} aria-hidden /></Link>
         <Link to="/dates" className={row}><CalendarHeart size={20} aria-hidden className="text-strong" /><span className="flex-1">Special dates</span><ChevronRight size={18} aria-hidden /></Link>
         <button type="button" className={row} onClick={() => setBackup(true)}><KeyRound size={20} aria-hidden className="text-strong" /><span className="flex-1">Backup and recovery</span><ChevronRight size={18} aria-hidden /></button>
-        <button type="button" className={row} onClick={() => void act(async () => engine.savePushToken(await enablePush()), 'Notifications are on for this device.')}><Bell size={20} aria-hidden className="text-strong" /><span className="flex-1">Turn on notifications<span className="block text-sm font-normal text-muted">They never show what a message says.</span></span></button>
+        {(hasPush || hasLocalAlerts) && (
+          <button type="button" className={row} onClick={() => void act(async () => (hasPush ? engine.savePushToken(await enablePush()) : enableLocalAlerts()), 'Notifications are on for this device.')}>
+            <Bell size={20} aria-hidden className="text-strong" />
+            <span className="flex-1">Turn on notifications<span className="block text-sm font-normal text-muted">{hasPush ? 'They never show what a message says.' : 'They work while the app is open in the background, and never show what a message says.'}</span></span>
+          </button>
+        )}
       </div>
 
       <h2 className="mb-2 text-xl">Look</h2>

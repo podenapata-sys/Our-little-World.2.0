@@ -132,9 +132,11 @@ describe('two people chatting', () => {
     await until(() => expect(saba.getSnapshot().world.messages).toHaveLength(1));
     const m = saba.getSnapshot().world.messages[0];
     expect(fromUtf8(await saba.loadFile(m.attachment!))).toBe('voice of arvin');
-    expect([...server.files.values()].map(fromUtf8).join()).not.toContain('arvin');
+    const stored = [...server.docs].filter(([k]) => k.startsWith('files/'));
+    expect(stored).toHaveLength(2);
+    expect(stored.map(([, d]) => (d.data ? fromUtf8(d.data as Uint8Array) : '')).join()).not.toContain('voice of');
     await arvin.send({ type: 'delete', target: m.id });
-    await until(() => expect(server.files.size).toBe(0));
+    await until(() => expect([...server.docs.keys()].filter((k) => k.startsWith('files/'))).toEqual([]));
   });
 
   it('catches up on more than one page of messages', async () => {

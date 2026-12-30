@@ -65,7 +65,7 @@ export function Devices() {
 
       <Verify peer={checking && (peers.find((p) => p.uid === checking.uid && p.dev === checking.dev) ?? null)} onClose={() => setChecking(null)} />
       <ConfirmationDialog open={!!approving} title="Approve this device?" body={`Only approve "${approving?.name}" if ${approving?.uid === uid ? 'you just signed in on it yourself' : `${nameOf(partnerUid)} told you, by voice or in person, that it is theirs`}.`} action="Approve device" onClose={() => setApproving(null)} onConfirm={() => void act(() => engine.approveDevice(approving!))} />
-      <ConfirmationDialog open={removing !== null} title="Remove this device?" body="It will be logged out and its history erased when it next connects. You may be asked to log in again on your other devices." action="Remove device" onClose={() => setRemoving(null)} onConfirm={() => void act(() => engine.revokeDevice(removing!))} />
+      <ConfirmationDialog open={removing !== null} title="Remove this device?" body="It will be logged out and its history erased when it next connects. If it was lost or stolen, change your password too." action="Remove device" onClose={() => setRemoving(null)} onConfirm={() => void act(() => engine.revokeDevice(removing!))} />
     </div>
   );
 }

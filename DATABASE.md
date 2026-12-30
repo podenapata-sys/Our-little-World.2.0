@@ -14,6 +14,8 @@ Access is limited to the two UIDs in `privateConfig/couple`. The rules are in `f
 | `conversations/main/messages/{id}` | See below | Sender creates or deletes. No edits. |
 | `conversations/main/receipts/{uid}` | `delivered`, `read` times | Owner |
 | `conversations/main/presence/{uid}` | `online`, `typing`, `lastSeen` | Owner |
+| `files/{uid}/items/{id}` | `gen`, `parts`, `size` | Owner. Both can read, except `backup`, which is the owner's only. |
+| `.../parts/{gen}-{n}` | Up to 700 KB of encrypted file | Owner |
 
 ### A message
 
@@ -29,7 +31,9 @@ Access is limited to the two UIDs in `privateConfig/couple`. The rules are in `f
 
 `env` holds one encrypted copy per receiving device. Memories, notes, moods, dates, edits and reactions all look exactly like this.
 
-## Storage
+## Storage (optional, Blaze plan)
+
+Used instead of `files/` when `VITE_FILE_STORE=storage`.
 
 | Path | Contents |
 |---|---|
@@ -40,7 +44,7 @@ Access is limited to the two UIDs in `privateConfig/couple`. The rules are in `f
 
 - `encryptedAttachments/{id}` is not used. File details and keys travel inside the encrypted message, so the server learns less.
 - `conversations/main/sessions` is not used. Session state is private and stays on the device.
-- `encryptedBackups` is in Storage, because backups can exceed Firestore's 1 MB limit.
+- `encryptedBackups` is stored as `files/{uid}/items/backup`, split into parts, because one Firestore document cannot exceed 1 MB.
 
 ## Queries
 

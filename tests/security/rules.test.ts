@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { Bytes, deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { getBytes, ref, uploadBytes } from 'firebase/storage';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -104,6 +104,23 @@ describe('devices and keys', () => {
     await assertFails(getDoc(doc(db('saba'), 'users/arvin/pushTokens/1')));
     await assertSucceeds(uploadBytes(ref(files('arvin'), 'backups/arvin/latest'), new Uint8Array(4), octet));
     await assertFails(getBytes(ref(files('saba'), 'backups/arvin/latest')));
+  });
+  it('protects files kept in the database', async () => {
+    const part = { data: Bytes.fromUint8Array(new Uint8Array(10)) };
+    const item = { gen: 'g', parts: 1, size: 10 };
+    const arvin = db('arvin');
+    for (const id of ['photo', 'backup']) {
+      await assertSucceeds(setDoc(doc(arvin, `files/arvin/items/${id}/parts/g-0`), part));
+      await assertSucceeds(setDoc(doc(arvin, `files/arvin/items/${id}`), item));
+    }
+    await assertSucceeds(getDoc(doc(db('saba'), 'files/arvin/items/photo/parts/g-0')));
+    await assertFails(getDoc(doc(db('saba'), 'files/arvin/items/backup')));
+    await assertFails(getDoc(doc(db('saba'), 'files/arvin/items/backup/parts/g-0')));
+    await assertFails(getDoc(doc(db('eve'), 'files/arvin/items/photo')));
+    await assertFails(setDoc(doc(db('saba'), 'files/arvin/items/x'), item));
+    await assertFails(setDoc(doc(arvin, 'files/arvin/items/photo'), item));
+    await assertFails(setDoc(doc(arvin, 'files/arvin/items/y/parts/g-0'), { data: Bytes.fromUint8Array(new Uint8Array(900 * 1024)) }));
+    await assertFails(deleteDoc(doc(db('saba'), 'files/arvin/items/photo')));
   });
   it('only accepts your own opaque uploads', async () => {
     await assertFails(uploadBytes(ref(files('saba'), 'attachments/arvin/x'), new Uint8Array(4), octet));

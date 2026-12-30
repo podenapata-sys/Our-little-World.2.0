@@ -43,7 +43,7 @@ Encryption hides content, not activity. Google and anyone with admin access to t
 - when each event was sent, from which device, and roughly how large it was
 - whether an event triggers a notification
 - typing, online and read-up-to times (online status and read receipts can be turned off)
-- file sizes and upload times
+- approximate file sizes and upload times
 - the names given to devices
 
 They cannot see text, captions, moods, notes, dates, file names, file types or file contents.
@@ -55,6 +55,8 @@ They cannot see text, captions, moods, notes, dates, file names, file types or f
 - **Scheduled and open-when notes** are delivered immediately and hidden by the app until they open. A technically skilled recipient could read one early.
 - **Forward secrecy** covers the network. Messages remain in each device's local history, so an unlocked device exposes that history.
 - **Rate limits.** Firebase Authentication limits password guessing. Firestore rules limit sizes and fields, but not write frequency.
+
+- **Lost device.** Removing it stops it from sending and from receiving anything new. On the free plan, nothing on the server ends its login, so change that account's password too.
 
 ## Recovery
 

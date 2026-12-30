@@ -23,13 +23,13 @@ Add these under **Settings > Secrets and variables > Actions > Secrets**:
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | `olw` |
 | `ANDROID_KEY_PASSWORD` | Key password |
-| `GOOGLE_SERVICES_BASE64` | Base64 of `google-services.json` (see below) |
+| `GOOGLE_SERVICES_BASE64` | Optional. Base64 of `google-services.json` (see below) |
 
 **Keep `olw.keystore` and its passwords safe, outside this repository.** If you lose them, updates will not install over the old app, and uninstalling it erases that phone's history.
 
 A debug APK and a release APK have different signatures, so you cannot update from one to the other. Make a backup before you switch.
 
-### Notifications
+### Notifications (needs the Blaze plan)
 
 In Firebase, add an **Android app** with the ID `com.ourlittleworld.app` and download `google-services.json`. Without it the app works, but has no notifications.
 
@@ -51,4 +51,4 @@ Put `google-services.json` in `android/app/`, and set `VITE_ANDROID_PUSH=true` i
 - [ ] Voice recording asks for the microphone; scanning a code asks for the camera
 - [ ] The keyboard does not cover the message box
 - [ ] Back closes dialogs first, then goes back, then leaves the app
-- [ ] A notification arrives with the app closed and shows only the generic text
+- [ ] (Blaze plan only) A notification arrives with the app closed and shows only the generic text

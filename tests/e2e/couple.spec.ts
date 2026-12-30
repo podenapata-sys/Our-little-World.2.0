@@ -36,7 +36,7 @@ async function login(browser: Browser, who: string, size: { width: number; heigh
 }
 const go = (p: Page, name: string) => p.getByRole('navigation', { name: 'Main' }).filter({ visible: true }).getByRole('link', { name }).click();
 const snap = async (p: Page, name: string) => { if (shots) { await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/${name}.png` }); } };
-const write = async (p: Page, text: string) => { await p.getByRole('textbox', { name: 'Message' }).fill(text); await p.getByRole('button', { name: 'Send' }).click(); };
+const write = async (p: Page, text: string) => { await p.getByRole('textbox', { name: 'Message' }).fill(text); await p.getByRole('button', { name: 'Send' }).click(); await expect(p.getByRole('log').getByText(text).last()).toBeVisible(); };
 
 test('Arvin and Saba use the whole app together', async ({ browser }) => {
   test.setTimeout(150_000);

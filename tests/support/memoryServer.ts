@@ -1,4 +1,5 @@
 import { MESSAGES, NOW, type Backend, type Doc } from '@/firebase/backend';
+import { chunkStore } from '@/firebase/chunks';
 import type { MessageDoc } from '@/types';
 
 type Row = Doc & { id: string };
@@ -7,7 +8,6 @@ const denied = () => Object.assign(new Error('denied'), { code: 'permission-deni
 /** A tiny stand-in for Firestore and Storage, for tests only. It enforces a few of the same refusals. */
 export class MemoryServer {
   docs = new Map<string, Doc>();
-  files = new Map<string, Uint8Array<ArrayBuffer>>();
   private watchers = new Set<() => void>();
   private clock = 0;
   offline = new Set<string>();
@@ -51,11 +51,7 @@ export class MemoryServer {
       queueMicrotask(run);
       return () => void this.watchers.delete(run);
     };
-    return {
-      onAuth: () => () => undefined,
-      signIn: async () => undefined,
-      signOut: async () => undefined,
-      resetPassword: async () => undefined,
+    const documents: Pick<Backend, 'get' | 'set' | 'remove'> = {
       get: async (p) => {
         await net();
         return structuredClone(this.docs.get(p) ?? null);
@@ -66,6 +62,8 @@ export class MemoryServer {
           if (this.docs.has(p) || data.sender !== uid) throw denied();
           if (this.docs.get(`users/${uid}/devices/${data.device}`)?.revokedAt) throw denied();
         }
+        if (p.startsWith('files/') && !p.startsWith(`files/${uid}/`)) throw denied();
+        if (data.data instanceof Uint8Array && data.data.length > 800 * 1024) throw denied();
         const now = this.tick();
         const d = Object.fromEntries(Object.entries(structuredClone(data)).map(([k, v]) => [k, v === NOW ? now : v]));
         this.docs.set(p, merge ? { ...this.docs.get(p), ...d } : d);
@@ -76,6 +74,14 @@ export class MemoryServer {
         this.docs.delete(p);
         this.changed();
       },
+    };
+    return {
+      ...documents,
+      ...chunkStore(documents),
+      onAuth: () => () => undefined,
+      signIn: async () => undefined,
+      signOut: async () => undefined,
+      resetPassword: async () => undefined,
       list: async (p) => {
         await net();
         return this.children(p);
@@ -94,22 +100,6 @@ export class MemoryServer {
         if (!k) return null;
         this.docs.delete(`${path}/${k.id}`);
         return { id: Number(k.id), pub: String(k.pub) };
-      },
-      upload: async (p, data, t) => {
-        await net();
-        if (t?.signal?.aborted) throw new Error('cancelled');
-        this.files.set(p, data);
-        t?.onProgress?.(1);
-      },
-      download: async (p) => {
-        await net();
-        const f = this.files.get(p);
-        if (!f) throw new Error('not found');
-        return f.slice();
-      },
-      removeFile: async (p) => {
-        await net();
-        this.files.delete(p);
       },
     };
   }

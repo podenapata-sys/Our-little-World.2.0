@@ -1,11 +1,12 @@
 import { MotionConfig } from 'framer-motion';
 import { CloudOff, Download, LoaderCircle } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { BottomNavigation, Sidebar } from '@/components/Navigation';
 import { Logo, ToastProvider } from '@/components/ui';
 import { SessionProvider, useSession, useWorld } from '@/contexts/AppContext';
 import { backend, isConfigured } from '@/firebase/instance';
+import { localAlert } from '@/notifications/push';
 import { useAndroidShell } from '@/hooks/useAndroidShell';
 import { Chat } from '@/pages/Chat';
 import { Dates } from '@/pages/Dates';
@@ -88,6 +89,11 @@ function Shell() {
   }, []);
   useEffect(() => { if (pathname !== '/chat') window.scrollTo(0, 0); }, [pathname]);
   const unread = world.messages.filter((m) => m.author === partnerUid && !m.deleted && (m.sat ?? 0) > myRead).length;
+  const before = useRef(unread);
+  useEffect(() => {
+    if (unread > before.current) void localAlert();
+    before.current = unread;
+  }, [unread]);
   return (
     <div className="flex min-h-dvh">
       <Sidebar unread={unread} />

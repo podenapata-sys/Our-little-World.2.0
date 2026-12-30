@@ -1,4 +1,4 @@
-import { MAX_FILE_BYTES } from '@/config';
+import { MAX_FILE_BYTES, USE_STORAGE } from '@/config';
 
 const DOCS: Record<string, string> = {
   pdf: 'application/pdf',
@@ -35,11 +35,33 @@ export async function readFile(file: File, only?: 'image') {
   if (!mime || (only && !mime.startsWith(only))) {
     throw new Error(only ? 'Please choose a JPG, PNG or WEBP photo.' : 'That file type is not supported.');
   }
-  if (file.size > MAX_FILE_BYTES) throw new Error('That file is larger than 50 MB.');
+  const shrinks = !USE_STORAGE && mime.startsWith('image/');
+  const limit = shrinks ? 40 * 1024 * 1024 : MAX_FILE_BYTES;
+  if (file.size > limit) throw new Error(`That file is too big. The limit is ${limit / 1024 / 1024} MB.`);
   if (!file.size) throw new Error('That file is empty.');
   const data = new Uint8Array(await file.arrayBuffer());
   if (matches[mime] && !matches[mime](data)) throw new Error('That file is damaged or is not what its name says.');
-  return { data, name: file.name.slice(0, 200), mime };
+  const name = file.name.slice(0, 200);
+  const small = shrinks ? await shrinkPhoto(file) : null;
+  if (small && small.length < data.length) return { data: small, name, mime: 'image/jpeg' };
+  if (data.length > MAX_FILE_BYTES) throw new Error('That photo is too big to send.');
+  return { data, name, mime };
+}
+
+/** Makes a photo screen-sized. A phone photo of several MB becomes a few hundred KB. */
+async function shrinkPhoto(file: File, longest = 1600) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) return null;
+  const scale = Math.min(1, longest / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.82));
+  return blob && new Uint8Array(await blob.arrayBuffer());
 }
 
 /** Shrinks a photo to a small square for profile pictures. */
